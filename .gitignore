@@ -1,0 +1,11 @@
+/dist/
+*.exe
+*.zip
+
+# 個人の記録と設定
+config.json
+/data/
+[0-9][0-9][0-9][0-9]-[0-9][0-9].json
+*.csv
+*.broken-*
+*.tmp

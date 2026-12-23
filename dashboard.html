@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KeyStats</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--line:#e7e7e7;--axis:#c2c2c2;--empty:#f1f1f1;--accent:#257de0;--accent-ink:#1b64be;
+--s1:#cce3fd;--s2:#9dc8f7;--s3:#6aabf1;--s4:#338ced;--s5:#2370cd;--s6:#1757ac;--s7:#0e3d7e;
+--t1:#0b0b0b;--t2:#0b0b0b;--t3:#0b0b0b;--t4:#0b0b0b;--t5:#fff;--t6:#fff;--t7:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#303030;--axis:#474747;--empty:#242424;--accent:#338ced;--accent-ink:#84b9f3;
+--s1:#0e3d7e;--s2:#1757ac;--s3:#2370cd;--s4:#338ced;--s5:#6aabf1;--s6:#9dc8f7;--s7:#cce3fd;
+--t1:#fff;--t2:#fff;--t3:#fff;--t4:#0b0b0b;--t5:#0b0b0b;--t6:#0b0b0b;--t7:#0b0b0b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.6 system-ui,"Segoe UI","Yu Gothic UI","Noto Sans JP",sans-serif}
+main{max-width:1160px;margin:0 auto;padding:24px 24px 56px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;margin-bottom:16px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0}
+#status{color:var(--ink2)}
+button,select,input{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--axis);border-radius:6px;padding:4px 10px;min-height:34px}
+button{cursor:pointer}button:hover{border-color:var(--ink2)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:6px 0 0 6px;margin-left:0}.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.filters{margin-bottom:20px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:20px}
+.tile{padding:14px 18px;border-left:1px solid var(--line)}.tile:first-child{border-left:0}
+.tile b{display:block;font-size:26px;line-height:1.3;font-weight:600}.tile span{color:var(--ink2);font-size:13px;display:block}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:20px}
+.head{justify-content:space-between;margin-bottom:12px}
+.note{color:var(--ink2);font-size:13px;margin:0 0 12px}
+.scroll{overflow-x:auto;padding:3px;margin:-3px}
+.week{display:grid;grid-template-columns:28px repeat(24,minmax(26px,1fr));gap:2px;min-width:720px}
+.week span{color:var(--ink2);font-size:12px;text-align:center;align-self:center;font-variant-numeric:tabular-nums}
+.cell{min-height:30px;height:30px;padding:0;border:0;border-radius:4px;background:var(--empty)}
+.cell[aria-pressed=true],.key[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:0;z-index:2}
+.kb{position:relative;min-width:860px}
+.key{position:absolute;padding:3px 5px;min-height:0;border:0;border-radius:5px;background:var(--empty);color:var(--ink);text-align:left;font-size:11px;line-height:1.25;overflow:hidden;white-space:nowrap}
+.key small{position:absolute;right:5px;bottom:2px;font-size:10px;font-variant-numeric:tabular-nums}
+.l1{background:var(--s1);color:var(--t1)}.l2{background:var(--s2);color:var(--t2)}.l3{background:var(--s3);color:var(--t3)}.l4{background:var(--s4);color:var(--t4)}.l5{background:var(--s5);color:var(--t5)}.l6{background:var(--s6);color:var(--t6)}.l7{background:var(--s7);color:var(--t7)}
+.legend{display:flex;align-items:center;gap:2px;color:var(--ink2);font-size:12px;margin-top:12px}.legend i{width:22px;height:10px;border-radius:2px}.legend span{margin:0 6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.two section{min-width:0}
+table{border-collapse:collapse;width:100%}td,th{padding:3px 8px;text-align:right;font-variant-numeric:tabular-nums;font-weight:400}th{color:var(--ink2);font-size:13px}td:nth-child(2),th:nth-child(2){text-align:left}
+td.bar{width:45%;padding-right:0}td.bar i{display:block;height:12px;background:var(--accent);border-radius:0 4px 4px 0}
+.days{display:flex;align-items:flex-end;height:210px;border-bottom:1px solid var(--axis);gap:2px;position:relative}
+.days div{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;min-width:0}.days i{width:100%;max-width:24px;background:var(--accent);border-radius:4px 4px 0 0}.days div:hover i{background:var(--accent-ink)}
+.axis{display:flex;justify-content:space-between;color:var(--ink2);font-size:12px;margin-top:4px}
+.peak{color:var(--ink2);font-size:12px;margin-bottom:4px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);padding:6px 10px;border-radius:6px;font-size:13px;z-index:9;display:none;white-space:pre-line;max-width:280px}
+#msg{padding:12px 16px;border:1px solid var(--axis);border-radius:8px;background:var(--surface);margin-bottom:16px}
+#ppi{width:84px}
+[hidden]{display:none!important}
+@media(max-width:820px){main{padding:16px 12px 40px}.tiles{grid-template-columns:1fr 1fr}.tile:nth-child(3){border-left:0}.tile:nth-child(n+3){border-top:1px solid var(--line)}.two{grid-template-columns:minmax(0,1fr);gap:0}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>KeyStats</h1><span id="status">読み込み中</span></header>
+<div id="msg" role="status" hidden></div>
+<div class="row filters">
+ <div class="seg" id="period" role="group" aria-label="期間">
+  <button data-d="1">今日</button><button data-d="7">7日間</button><button data-d="30">30日間</button><button data-d="90">90日間</button><button data-d="0">全期間</button>
+ </div>
+ <span class="row"><input type="date" id="from" aria-label="開始日"><span>から</span><input type="date" id="to" aria-label="終了日"></span>
+</div>
+<div class="tiles" id="tiles"></div>
+
+<section>
+ <div class="row head"><h2 id="weekTitle">曜日と時刻</h2>
+  <div class="row"><label>項目 <select id="metric"></select></label>
+  <div class="seg" id="mode" role="group" aria-label="集計方法"><button data-m="sum">合計</button><button data-m="avg">1日平均</button></div></div></div>
+ <p class="note" id="weekNote"></p>
+ <div class="scroll"><div class="week" id="week"></div></div>
+ <div class="legend" id="weekLegend"></div>
+</section>
+
+<section>
+ <div class="row head"><h2 id="kbTitle">キーボード</h2>
+  <div class="row"><button id="clear" hidden></button><label>配列 <select id="layout"><option value="jis">日本語</option><option value="us">英語</option></select></label></div></div>
+ <p class="note">キーを選ぶと,上の表がそのキーだけの集計になります.</p>
+ <div class="scroll"><div class="kb" id="kb"></div></div>
+ <div class="legend" id="kbLegend"></div>
+</section>
+
+<div class="two">
+ <section><div class="row head"><h2 id="rankTitle">よく押すキー</h2></div><table><thead><tr><th>順位</th><th>キー</th><th>回数</th><th>割合</th><th></th></tr></thead><tbody id="rank"></tbody></table></section>
+ <section><div class="row head"><h2 id="dayTitle">日ごとの推移</h2></div><div class="peak" id="peak"></div><div class="days" id="days"></div><div class="axis" id="dayAxis"></div></section>
+</div>
+
+<section>
+ <div class="row head"><h2>設定と書き出し</h2></div>
+ <div class="row"><label>画面の密度 <input id="ppi" type="number" min="40" max="800" step="1"> ppi</label><button id="savePpi">保存</button><button id="csv">この期間をCSVで保存</button></div>
+ <p class="note" style="margin:10px 0 0">移動距離は画面上のカーソルの動きを,この密度でメートルに直した値です.画面の横のピクセル数を横幅(インチ)で割った値を入れると正確になります.</p>
+ <p class="note" id="version" style="margin:6px 0 0"></p>
+</section>
+</main>
+<div id="tip"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), token=location.hash.slice(1);
+const WD=["月","火","水","木","金","土","日"];
+const nf=new Intl.NumberFormat("ja-JP"), n1=new Intl.NumberFormat("ja-JP",{maximumFractionDigits:1});
+const pad=n=>String(n).padStart(2,"0"), iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+
+const NAV=[[15.25,0,[["E037","PrtSc"],["46","ScrLk"],["PAUSE","Pause"]]],[15.25,1.25,[["E052","Ins"],["E047","Home"],["E049","PgUp"]]],[15.25,2.25,[["E053","Del"],["E04F","End"],["E051","PgDn"]]],[16.25,4.25,[["E048","↑"]]],[15.25,5.25,[["E04B","←"],["E050","↓"],["E04D","→"]]],
+[18.5,1.25,[["45","NumLk"],["E035","Num /"],["37","Num *"],["4A","Num -"]]],[18.5,2.25,[["47","Num 7"],["48","Num 8"],["49","Num 9"],["4E","Num +"]]],[18.5,3.25,[["4B","Num 4"],["4C","Num 5"],["4D","Num 6"]]],[18.5,4.25,[["4F","Num 1"],["50","Num 2"],["51","Num 3"],["E01C","Num Enter"]]],[18.5,5.25,[["52","Num 0",2],["53","Num ."]]],
+[0,0,[["01","Esc"]]],[2,0,[["3B","F1"],["3C","F2"],["3D","F3"],["3E","F4"]]],[6.5,0,[["3F","F5"],["40","F6"],["41","F7"],["42","F8"]]],[11,0,[["43","F9"],["44","F10"],["57","F11"],["58","F12"]]]];
+const run=(start,s)=>[...s].map((c,i)=>[(start+i).toString(16).toUpperCase().padStart(2,"0"),c]);
+const LAY={
+jis:[[0,1.25,[["29","半/全"],...run(2,"1234567890-^¥").map((k,i)=>i==12?["7D","¥"]:k),["0E","BackSpace"]]],
+ [0,2.25,[["0F","Tab",1.5],...run(16,"QWERTYUIOP@["),["1C","Enter",1.5]]],
+ [0,3.25,[["3A","CapsLock",1.75],...run(30,"ASDFGHJKL;:"),["2B","]"],["1C","",1.25]]],
+ [0,4.25,[["2A","左Shift",2.25],...run(44,"ZXCVBNM,./"),["73","\\"],["36","右Shift",1.75]]],
+ [0,5.25,[["1D","左Ctrl",1.25],["E05B","左Win",1.25],["38","左Alt",1.25],["7B","無変換",1.25],["39","Space",3.25],["79","変換",1.25],["70","かな",1.25],["E038","右Alt",1.25],["E05D","Menu",1.5],["E01D","右Ctrl",1.5]]]],
+us:[[0,1.25,[["29","`"],...run(2,"1234567890-="),["0E","BackSpace",2]]],
+ [0,2.25,[["0F","Tab",1.5],...run(16,"QWERTYUIOP[]"),["2B","\\",1.5]]],
+ [0,3.25,[["3A","CapsLock",1.75],...run(30,"ASDFGHJKL;'"),["1C","Enter",2.25]]],
+ [0,4.25,[["2A","左Shift",2.25],...run(44,"ZXCVBNM,./"),["36","右Shift",2.75]]],
+ [0,5.25,[["1D","左Ctrl",1.25],["E05B","左Win",1.25],["38","左Alt",1.25],["39","Space",6.25],["E038","右Alt",1.25],["E05C","右Win",1.25],["E05D","Menu",1.25],["E01D","右Ctrl",1.25]]]]};
+const EXTRA={"E020":"ミュート","E02E":"音量を下げる","E030":"音量を上げる","E022":"再生/停止","E019":"次の曲","E010":"前の曲","E05C":"右Win","E021":"電卓","E06C":"メール","7B":"無変換","79":"変換","70":"かな","73":"ろ","7D":"¥","56":"左Shift横","E046":"Break"};
+let names={};
+const keyName=id=>names[id]||EXTRA[id]||(id>="64"&&id<="6E"&&id.length==2?"F"+(parseInt(id,16)-0x64+13):"キー "+id);
+
+const st={days:30,from:"",to:"",metric:"keys",mode:"sum",slot:null};
+let cfg={ppi:96,layout:"jis"}, data={first:"",hours:{}}, rows=[];
+
+async function api(path,opt={}){
+ const r=await fetch(path,{...opt,headers:{"X-Token":token}});
+ if(r.status===403)throw new Error("このページは開き直す必要があります.画面右下のKeyStatsのアイコンから開いてください.");
+ if(!r.ok)throw new Error("データを読み込めませんでした.もう一度お試しください.");
+ return r.json();
+}
+function say(t){$("msg").textContent=t||"";$("msg").hidden=!t}
+let seq=0;
+async function load(){
+ const me=++seq, now=new Date();
+ if(st.days!==null){st.to=iso(now);st.from=st.days?iso(addDays(now,1-st.days)):"0000-01-01"}
+ try{
+  const [c,d]=await Promise.all([api("/api/config"),api(`/api/data?from=${st.from}&to=${st.to}`)]);
+  if(me!==seq)return;
+  cfg=c;data=d;say("");
+  $("version").textContent="KeyStats "+c.version;$("status").textContent=c.paused?"一時停止中":"記録中";
+ }catch(e){
+  if(me!==seq)return;
+  $("status").textContent="接続できません";
+  say(e instanceof TypeError?"KeyStatsが動いていません.KeyStats.exeを起動してから開き直してください.":e.message);return}
+ rows=Object.entries(data.hours).map(([t,h])=>({day:t.slice(0,10),wd:(parse(t.slice(0,10)).getDay()+6)%7,hr:+t.slice(11,13),k:h.k||{},d:h.d||0,c:h.c,w:h.w||0}));
+ draw();
+}
+const sum=a=>a.reduce((x,y)=>x+y,0), meters=px=>px/cfg.ppi*0.0254;
+const dist=m=>m>=1000?n1.format(m/1000)+" km":m>=1?n1.format(m)+" m":Math.round(m*100)+" cm";
+const isKey=()=>st.metric.startsWith("key:");
+function value(r){
+ switch(st.metric){case"keys":return sum(Object.values(r.k));case"dist":return meters(r.d);case"clicks":return sum(r.c);case"left":return r.c[0];case"right":return r.c[1];case"wheel":return r.w}
+ return r.k[st.metric.slice(4)]||0;
+}
+const BASE=[["keys","打鍵(すべてのキー)"],["dist","マウスの移動距離"],["clicks","クリック(すべて)"],["left","左クリック"],["right","右クリック"],["wheel","ホイール"]];
+const metricName=()=>isKey()?`「${keyName(st.metric.slice(4))}」キー`:BASE.find(x=>x[0]===st.metric)[1];
+const fmt=v=>st.metric==="dist"?dist(v):(st.mode==="avg"||st.metric==="wheel"?n1:nf).format(v)+(st.metric==="wheel"?" 目盛り":" 回");
+const level=(v,max)=>v>0?Math.max(1,Math.ceil(7*Math.sqrt(v/max)-1e-9)):0;
+function el(tag,props={},text){const e=document.createElement(tag);for(const k in props)k.includes("-")||k==="class"?e.setAttribute(k,props[k]):e[k]=props[k];if(text!=null)e.textContent=text;return e}
+function legend(node,max){node.replaceChildren(el("span",{},"0"),...[1,2,3,4,5,6,7].map(i=>el("i",{class:"l"+i})),el("span",{},max))}
+function tip(e,text){e.dataset.tip=text}
+
+function period(){
+ const first=data.first||iso(new Date()), today=iso(new Date());
+ const a=st.from<first?first:st.from, b=st.to>today?today:st.to;
+ const n=Array(7).fill(0), list=[];
+ for(let d=parse(a);iso(d)<=b;d=addDays(d,1)){list.push(iso(d));n[(d.getDay()+6)%7]++}
+ return{list,n};
+}
+function draw(){
+ names={};
+ for(const[,,ks]of[...NAV,...LAY[cfg.layout]])for(const[id,l]of ks)if(l)names[id]=l;
+ const focus=document.activeElement&&document.activeElement.dataset.f;
+ const{list,n}=period();
+ document.querySelectorAll("#period button").forEach(b=>b.setAttribute("aria-pressed",st.days===+b.dataset.d));
+ document.querySelectorAll("#mode button").forEach(b=>b.setAttribute("aria-pressed",st.mode===b.dataset.m));
+ $("from").value=st.from==="0000-01-01"?(data.first||st.to):st.from;$("to").value=st.to;
+ $("layout").value=cfg.layout;if(document.activeElement!==$("ppi"))$("ppi").value=cfg.ppi;
+
+ // 全体の数字
+ const c=[0,1,2,3,4].map(i=>sum(rows.map(r=>r.c[i])));
+ const T=[["打鍵数",nf.format(sum(rows.map(r=>sum(Object.values(r.k)))))+" 回",""],
+  ["マウスの移動距離",dist(meters(sum(rows.map(r=>r.d)))),""],
+  ["クリック",nf.format(sum(c))+" 回",`左 ${nf.format(c[0])},右 ${nf.format(c[1])},ほか ${nf.format(c[2]+c[3]+c[4])}`],
+  ["ホイール",nf.format(Math.round(sum(rows.map(r=>r.w))))+" 目盛り",""]];
+ $("tiles").replaceChildren(...T.map(([a,b,s])=>{const d=el("div",{class:"tile"});d.append(el("span",{},a),el("b",{},b));if(s)d.append(el("span",{},s));return d}));
+
+ // 項目の一覧
+ const tot={};for(const r of rows)for(const k in r.k)tot[k]=(tot[k]||0)+r.k[k];
+ const ids=Object.keys(tot);if(isKey()&&!tot[st.metric.slice(4)])ids.push(st.metric.slice(4));
+ ids.sort((a,b)=>(tot[b]||0)-(tot[a]||0));
+ if(document.activeElement!==$("metric")){
+  const g=el("optgroup",{label:"キーごと"});g.append(...ids.map(i=>el("option",{value:"key:"+i},keyName(i))));
+  $("metric").replaceChildren(...BASE.map(([v,l])=>el("option",{value:v},l)),g);$("metric").value=st.metric}
+
+ // 曜日×時刻
+ const W=Array.from({length:7},()=>Array(24).fill(0));for(const r of rows)W[r.wd][r.hr]+=value(r);
+ if(st.mode==="avg")W.forEach((a,w)=>a.forEach((v,h)=>a[h]=n[w]?v/n[w]:0));
+ const max=Math.max(...W.flat());
+ $("weekTitle").textContent="曜日と時刻: "+metricName();
+ let best=null;W.forEach((a,w)=>a.forEach((v,h)=>{if(v>0&&v===max&&!best)best=[w,h]}));
+ $("weekNote").textContent=best?`最も多いのは${WD[best[0]]}曜日の${best[1]}時台で,${st.mode==="avg"?"1日平均":"合計"} ${fmt(max)}です.マスを選ぶと,その時間帯に押したキーを下に表示します.`:"この期間の記録はまだありません.";
+ const cells=[el("span")];for(let h=0;h<24;h++)cells.push(el("span",{},h));
+ W.forEach((a,w)=>{cells.push(el("span",{},WD[w]));a.forEach((v,h)=>{
+  const s=`${w}-${h}`,b=el("button",{class:"cell l"+level(v,max),"aria-pressed":st.slot===s,"aria-label":`${WD[w]}曜日${h}時台 ${fmt(v)}`});
+  b.dataset.f="c"+s;tip(b,`${WD[w]}曜日 ${h}:00〜${h}:59\n${fmt(v)}`);b.onclick=()=>{st.slot=st.slot===s?null:s;draw()};cells.push(b)})});
+ $("week").replaceChildren(...cells);legend($("weekLegend"),fmt(max));
+
+ // キーボードと順位(選んだ時間帯があれば絞り込む)
+ let sel=rows,slotName="";
+ if(st.slot){const[w,h]=st.slot.split("-").map(Number);sel=rows.filter(r=>r.wd===w&&r.hr===h);slotName=`${WD[w]}曜日 ${h}時台`}
+ $("clear").hidden=!st.slot;$("clear").textContent=slotName+"の絞り込みを解除";
+ $("kbTitle").textContent="キーボード"+(slotName?": "+slotName:"");$("rankTitle").textContent="よく押すキー"+(slotName?": "+slotName:"");
+ const K={};for(const r of sel)for(const k in r.k)K[k]=(K[k]||0)+r.k[k];
+ const kmax=Math.max(0,...Object.values(K)),U=22.5,V=6.25,kb=$("kb");kb.style.aspectRatio=`${U}/${V}`;
+ const nodes=[];
+ for(const[x0,y,ks]of[...LAY[cfg.layout],...NAV]){let x=x0;for(const[id,l,w=1]of ks){
+  const v=K[id]||0,b=el("button",{class:"key l"+level(v,kmax),"aria-pressed":st.metric==="key:"+id,"aria-label":`${keyName(id)} ${nf.format(v)}回`},l.replace("Num ","").replace("BackSpace",w<2?"BS":l));
+  b.style.cssText=`left:calc(${x/U*100}% + 1px);top:calc(${y/V*100}% + 1px);width:calc(${w/U*100}% - 2px);height:calc(${1/V*100}% - 2px)`;
+  if(l&&v)b.append(el("small",{},v>=10000?n1.format(v/10000)+"万":v));
+  b.dataset.f="k"+id;tip(b,`${keyName(id)}\n${nf.format(v)} 回`);b.onclick=()=>{st.metric=st.metric==="key:"+id?"keys":"key:"+id;draw()};nodes.push(b);x+=w}}
+ kb.replaceChildren(...nodes);legend($("kbLegend"),nf.format(kmax)+" 回");
+ const all=sum(Object.values(K)),top=Object.entries(K).sort((a,b)=>b[1]-a[1]).slice(0,12);
+ $("rank").replaceChildren(...(top.length?top.map(([id,v],i)=>{const tr=el("tr");tr.append(el("td",{},i+1),el("td",{},keyName(id)),el("td",{},nf.format(v)),el("td",{},n1.format(v/all*100)+"%"));const td=el("td",{class:"bar"}),bar=el("i");bar.style.width=v/top[0][1]*100+"%";td.append(bar);tr.append(td);return tr}):[(()=>{const tr=el("tr"),td=el("td",{colSpan:5},"記録はまだありません.");td.style.textAlign="left";tr.append(td);return tr})()]));
+
+ // 日ごと(長い期間は週や月にまとめる)
+ const D={};for(const r of rows)D[r.day]=(D[r.day]||0)+value(r);
+ const size=list.length>400?"month":list.length>92?"week":"day",groups=new Map();
+ for(const d of list){const p=parse(d),g=size==="day"?d:size==="week"?iso(addDays(p,-((p.getDay()+6)%7))):d.slice(0,7);groups.set(g,(groups.get(g)||0)+(D[d]||0))}
+ const G=[...groups],gm=Math.max(0,...G.map(g=>g[1])),plain=v=>{const m=st.mode;st.mode="sum";const s=fmt(v);st.mode=m;return s};
+ const lab=g=>size==="month"?g.replace("-","/"):`${+g.slice(5,7)}/${+g.slice(8,10)}`+(size==="week"?"の週":"");
+ $("dayTitle").textContent={day:"日ごと",week:"週ごと",month:"月ごと"}[size]+"の推移: "+metricName();
+ $("peak").textContent=gm?"最大 "+plain(gm):"";
+ $("days").replaceChildren(...G.map(([g,v])=>{const d=el("div"),i=el("i");i.style.height=(gm?v/gm*100:0)+"%";d.append(i);tip(d,`${lab(g)}\n${plain(v)}`);return d}));
+ $("dayAxis").replaceChildren(...(G.length>2?[G[0],G[G.length>>1],G[G.length-1]]:G).map(g=>el("span",{},lab(g[0]))));
+ if(focus){const f=[...document.querySelectorAll("[data-f]")].find(e=>e.dataset.f===focus);if(f)f.focus({preventScroll:true})}
+}
+document.querySelectorAll("#period button").forEach(b=>b.onclick=()=>{st.days=+b.dataset.d;st.slot=null;load()});
+document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{st.mode=b.dataset.m;draw()});
+for(const id of["from","to"])$(id).onchange=()=>{const a=$("from").value,b=$("to").value;if(!a||!b)return;st.days=null;[st.from,st.to]=a<=b?[a,b]:[b,a];st.slot=null;load()};
+$("metric").onchange=e=>{st.metric=e.target.value;e.target.blur();draw()};
+$("clear").onclick=()=>{st.slot=null;draw()};
+async function saveCfg(p){try{cfg=await api("/api/config",{method:"POST",body:JSON.stringify({ppi:cfg.ppi,layout:cfg.layout,...p})});say("");$("ppi").blur();draw();return true}catch(e){say(e.message);return false}}
+$("layout").onchange=e=>saveCfg({layout:e.target.value});
+$("savePpi").onclick=()=>{const v=+$("ppi").value;v>=40&&v<=800?saveCfg({ppi:v}):say("画面の密度は40から800の間で入力してください.")};
+$("csv").onclick=()=>{
+ const q=s=>`"${String(s).replace(/"/g,'""')}"`,out=[["日付","曜日","時","種類","項目","値"].map(q).join(",")];
+ for(const r of[...rows].sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:a.hr-b.hr)){
+  const p=[r.day,WD[r.wd],r.hr],add=(t,i,v)=>v&&out.push([...p,t,i,v].map(q).join(","));
+  for(const k in r.k)add("キー",keyName(k),r.k[k]);
+  ["左","右","中","戻る","進む"].forEach((s,i)=>add("クリック",s,r.c[i]));add("移動距離","m",+meters(r.d).toFixed(2));add("ホイール","目盛り",+r.w.toFixed(1))}
+ const u=URL.createObjectURL(new Blob(["\ufeff"+out.join("\r\n")],{type:"text/csv"}));
+ const a=el("a",{href:u,download:`keystats_${$("from").value}_${$("to").value}.csv`});a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+const T=$("tip");let cur=null;
+function showTip(e,x,y){cur=e;if(!e){T.style.display="none";return}T.textContent=e.dataset.tip;T.style.display="block";const r=T.getBoundingClientRect();T.style.left=Math.max(4,Math.min(x+12,innerWidth-r.width-8))+"px";T.style.top=(y+16+r.height>innerHeight?y-r.height-8:y+16)+"px"}
+document.addEventListener("pointermove",e=>showTip(e.target.closest&&e.target.closest("[data-tip]"),e.clientX,e.clientY));
+document.addEventListener("focusin",e=>{if(e.target.dataset.tip&&e.target.matches(":focus-visible")){const r=e.target.getBoundingClientRect();showTip(e.target,r.left,r.bottom)}});
+addEventListener("scroll",()=>showTip(null),{passive:true});
+addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+setInterval(()=>{if(!document.hidden)load()},30000);
+load();
+</script>
+</body>
+</html>
