@@ -50,14 +50,30 @@ td.bar{width:45%;padding-right:0}td.bar i{display:block;height:12px;background:v
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);padding:6px 10px;border-radius:6px;font-size:13px;z-index:9;display:none;white-space:pre-line;max-width:280px}
 #msg{padding:12px 16px;border:1px solid var(--axis);border-radius:8px;background:var(--surface);margin-bottom:16px}
 #ppi{width:84px}
+#goals .note{margin-left:8px}
+.fig{display:flex;align-items:flex-end;gap:2px;height:170px;border-bottom:1px solid var(--axis)}
+.fig div{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.fig i{width:100%;max-width:40px;background:var(--accent);border-radius:4px 4px 0 0}.fig div:hover i{background:var(--accent-ink)}
+.figx{display:flex;gap:2px;margin-top:4px}.figx span{flex:1;min-width:0;text-align:center;font-size:12px;color:var(--ink2)}
+.meter{height:8px;border-radius:4px;background:var(--empty);overflow:hidden;margin:6px 0}.meter i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.hero{font-size:34px;font-weight:600;line-height:1.3}.hero small{font-size:16px;font-weight:400;color:var(--ink2);margin-left:10px}
+#records{grid-template-columns:repeat(3,1fr)}#records .tile:nth-child(3n+1){border-left:0}#records .tile:nth-child(n+4){border-top:1px solid var(--line)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.badge{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--ink2)}.badge b{display:block;color:var(--ink);font-size:15px}.badge.got{border-color:var(--accent);background:var(--empty)}
+.cal{display:grid;grid-template-rows:16px repeat(7,14px);grid-auto-flow:column;grid-auto-columns:minmax(14px,1fr);gap:2px;min-width:880px}
+.cal span{font-size:11px;line-height:14px;color:var(--ink2);white-space:nowrap}.cal button{min-height:0;height:14px;padding:0;border:0;border-radius:3px}
+.l0{background:var(--empty)}
+.left td:nth-child(1),.left th:nth-child(1){text-align:left}.left td:nth-child(2),.left th:nth-child(2){text-align:right}
+#card{width:100%;max-width:540px;height:auto;border-radius:10px;display:block;margin-top:14px}
 [hidden]{display:none!important}
 @media(max-width:820px){main{padding:16px 12px 40px}.tiles{grid-template-columns:1fr 1fr}.tile:nth-child(3){border-left:0}.tile:nth-child(n+3){border-top:1px solid var(--line)}.two{grid-template-columns:minmax(0,1fr);gap:0}}
 </style>
 </head>
 <body>
 <main>
-<header><h1>KeyStats</h1><span id="status">読み込み中</span></header>
+<header><h1>KeyStats</h1><div class="seg" id="view" role="group" aria-label="画面"><button data-v="stats">集計</button><button data-v="fun">ふりかえり</button></div><span id="status">読み込み中</span></header>
 <div id="msg" role="status" hidden></div>
+<div id="vStats">
 <div class="row filters">
  <div class="seg" id="period" role="group" aria-label="期間">
   <button data-d="1">今日</button><button data-d="7">7日間</button><button data-d="30">30日間</button><button data-d="90">90日間</button><button data-d="0">全期間</button>
@@ -88,12 +104,45 @@ td.bar{width:45%;padding-right:0}td.bar i{display:block;height:12px;background:v
  <section><div class="row head"><h2 id="dayTitle">日ごとの推移</h2></div><div class="peak" id="peak"></div><div class="days" id="days"></div><div class="axis" id="dayAxis"></div></section>
 </div>
 
+<div class="two">
+ <section><div class="row head"><h2 id="moveTitle">前の期間との比較</h2></div><p class="note" id="moveNote"></p><table class="left" id="moveTable"><thead><tr><th>キー</th><th>前</th><th>今回</th><th>増減</th></tr></thead><tbody id="moves"></tbody></table></section>
+ <section><div class="row head"><h2>指ごとの負担</h2></div><p class="note" id="fingerNote"></p><div class="fig" id="fingers"></div><div class="figx" id="fingersX"></div></section>
+</div>
+
+<section>
+ <div class="row head"><h2>時刻ごとのBackSpace率</h2></div><p class="note" id="bsNote"></p>
+ <div class="fig" id="bs"></div><div class="figx" id="bsX"></div>
+</section>
+
 <section>
  <div class="row head"><h2>設定と書き出し</h2></div>
  <div class="row"><label>画面の密度 <input id="ppi" type="number" min="40" max="800" step="1"> ppi</label><button id="savePpi">保存</button><button id="csv">この期間をCSVで保存</button></div>
  <p class="note" style="margin:10px 0 0">移動距離は画面上のカーソルの動きを,この密度でメートルに直した値です.画面の横のピクセル数を横幅(インチ)で割った値を入れると正確になります.</p>
  <p class="note" id="version" style="margin:6px 0 0"></p>
 </section>
+</div>
+
+<div id="vFun" hidden>
+<section><p class="note" style="margin:0" id="lvName"></p><div class="hero" id="lv"></div><div class="meter"><i id="lvBar"></i></div><p class="note" style="margin:0" id="lvNext"></p></section>
+<div class="tiles" id="records"></div>
+<section>
+ <div class="row head"><h2>年間カレンダー</h2><div class="row"><label>項目 <select id="calMetric"><option value="n">打鍵</option><option value="m">移動距離</option><option value="c">クリック</option></select></label><label>年 <select id="year"></select></label></div></div>
+ <p class="note">日を選ぶと,その日の集計を開きます.</p>
+ <div class="scroll"><div class="cal" id="cal"></div></div><div class="legend" id="calLegend"></div>
+</section>
+<div class="two">
+ <section><div class="row head"><h2>カーソルの旅</h2></div><p id="trip" style="margin:0 0 12px"></p><div id="goals"></div></section>
+ <section><div class="row head"><h2>キーボードの寿命の目安</h2><label>耐久回数 <select id="life"><option value="10000000">1,000万回</option><option value="50000000">5,000万回</option><option value="100000000">1億回</option></select></label></div>
+  <p class="note">耐久回数はキーボードの仕様に合わせて選んでください.数えているのは,KeyStatsを使い始めてからの分だけです.</p>
+  <table class="left"><thead><tr><th>キー</th><th>回数</th><th>使った割合</th><th>このペースなら</th></tr></thead><tbody id="lifeRows"></tbody></table></section>
+</div>
+<section><div class="row head"><h2 id="badgeTitle">バッジ</h2></div><div class="badges" id="badges"></div></section>
+<section>
+ <div class="row head"><h2 id="cardTitle">1年のまとめ</h2><button id="saveCard">画像で保存</button></div>
+ <p class="note">上の「年」で選んだ年の画像です.日付や時刻がわかる項目は生活時間が伝わるため,初めは外してあります.</p>
+ <div class="row" id="cardItems"></div><canvas id="card" role="img" aria-label="1年のまとめ"></canvas>
+</section>
+</div>
 </main>
 <div id="tip"></div>
 <script>
@@ -125,7 +174,7 @@ let names={};
 const keyName=id=>names[id]||EXTRA[id]||(id>="64"&&id<="6E"&&id.length==2?"F"+(parseInt(id,16)-0x64+13):"キー "+id);
 
 const st={days:30,from:"",to:"",metric:"keys",mode:"sum",slot:null};
-let cfg={ppi:96,layout:"jis"}, data={first:"",hours:{}}, rows=[];
+let cfg={ppi:96,layout:"jis"}, data={first:"",hours:{}}, rows=[], prevRows=[], allRows=[], view="stats";
 
 async function api(path,opt={}){
  const r=await fetch(path,{...opt,headers:{"X-Token":token}});
@@ -134,21 +183,33 @@ async function api(path,opt={}){
  return r.json();
 }
 function say(t){$("msg").textContent=t||"";$("msg").hidden=!t}
+const toRows=d=>Object.entries(d.hours).map(([t,h])=>({day:t.slice(0,10),wd:(parse(t.slice(0,10)).getDay()+6)%7,hr:+t.slice(11,13),k:h.k||{},d:h.d||0,c:h.c,w:h.w||0}));
+function setNames(){names={};for(const[,,ks]of[...NAV,...LAY[cfg.layout]])for(const[id,l]of ks)if(l)names[id]=l}
+const dayNo=s=>{const d=parse(s);return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+// 表示中の期間の直前にある,同じ長さの期間
+function prevRange(now=new Date()){
+ if(st.from==="0000-01-01")return null;
+ const today=iso(now),to=st.to>today?today:st.to;if(to<st.from)return null;
+ const n=dayNo(to)-dayNo(st.from)+1,f=parse(st.from);
+ return{n,from:iso(addDays(f,-n)),to:iso(addDays(f,-1)),live:to===today,today,hour:now.getHours()};
+}
 let seq=0;
 async function load(){
  const me=++seq, now=new Date();
  if(st.days!==null){st.to=iso(now);st.from=st.days?iso(addDays(now,1-st.days)):"0000-01-01"}
+ const fun=view==="fun",pv=fun?null:prevRange(now);let c,d,p;
  try{
-  const [c,d]=await Promise.all([api("/api/config"),api(`/api/data?from=${st.from}&to=${st.to}`)]);
+  const get=(a,b)=>api(`/api/data?from=${a}&to=${b}`);
+  [c,d,p]=await Promise.all([api("/api/config"),fun?get("0000-01-01",iso(now)):get(st.from,st.to),pv?get(pv.from,pv.to):null]);
   if(me!==seq)return;
-  cfg=c;data=d;say("");
+  cfg=c;say("");
   $("version").textContent="KeyStats "+c.version;$("status").textContent=c.paused?"一時停止中":"記録中";
  }catch(e){
   if(me!==seq)return;
   $("status").textContent="接続できません";
   say(e instanceof TypeError?"KeyStatsが動いていません.KeyStats.exeを起動してから開き直してください.":e.message);return}
- rows=Object.entries(data.hours).map(([t,h])=>({day:t.slice(0,10),wd:(parse(t.slice(0,10)).getDay()+6)%7,hr:+t.slice(11,13),k:h.k||{},d:h.d||0,c:h.c,w:h.w||0}));
- draw();
+ setNames();
+ if(fun){allRows=toRows(d);drawFun(d.first)}else{data=d;rows=toRows(d);prevRows=p?toRows(p):[];draw()}
 }
 const sum=a=>a.reduce((x,y)=>x+y,0), meters=px=>px/cfg.ppi*0.0254;
 const dist=m=>m>=1000?n1.format(m/1000)+" km":m>=1?n1.format(m)+" m":Math.round(m*100)+" cm";
@@ -173,8 +234,7 @@ function period(){
  return{list,n};
 }
 function draw(){
- names={};
- for(const[,,ks]of[...NAV,...LAY[cfg.layout]])for(const[id,l]of ks)if(l)names[id]=l;
+ setNames();
  const focus=document.activeElement&&document.activeElement.dataset.f;
  const{list,n}=period();
  document.querySelectorAll("#period button").forEach(b=>b.setAttribute("aria-pressed",st.days===+b.dataset.d));
@@ -189,6 +249,7 @@ function draw(){
   ["クリック",nf.format(sum(c))+" 回",`左 ${nf.format(c[0])},右 ${nf.format(c[1])},ほか ${nf.format(c[2]+c[3]+c[4])}`],
   ["ホイール",nf.format(Math.round(sum(rows.map(r=>r.w))))+" 目盛り",""]];
  $("tiles").replaceChildren(...T.map(([a,b,s])=>{const d=el("div",{class:"tile"});d.append(el("span",{},a),el("b",{},b));if(s)d.append(el("span",{},s));return d}));
+ drawExtra();
 
  // 項目の一覧
  const tot={};for(const r of rows)for(const k in r.k)tot[k]=(tot[k]||0)+r.k[k];
@@ -240,6 +301,127 @@ function draw(){
  $("dayAxis").replaceChildren(...(G.length>2?[G[0],G[G.length>>1],G[G.length-1]]:G).map(g=>el("span",{},lab(g[0]))));
  if(focus){const f=[...document.querySelectorAll("[data-f]")].find(e=>e.dataset.f===focus);if(f)f.focus({preventScroll:true})}
 }
+// 今日を含む期間は途中なので,両方とも最後の日を今の時刻の手前でそろえて比べる
+function compare(){
+ const p=prevRange();if(!p)return{why:"全期間には,比べる前の期間がありません."};
+ if(!data.first||data.first>p.from)return{why:`比べるには${p.from.replaceAll("-","/")}からの記録が必要です.短い期間を選ぶか,記録がたまるのをお待ちください.`};
+ if(p.live&&p.n===1&&p.hour===0)return{why:"今日と昨日の比較は,1時から表示します."};
+ const cut=(rs,last)=>p.live?rs.filter(r=>r.day!==last||r.hr<p.hour):rs;
+ return{a:cut(prevRows,p.to),b:cut(rows,p.today),name:p.live&&p.n===1?`昨日の${p.hour}時まで`:p.n===1?"前日":`前の${p.n}日間`,live:p.live,hour:p.hour};
+}
+const pct=(a,b)=>a?`${b>=a?"+":"−"}${n1.format(Math.abs(b-a)/a*100)}%`:b?"新しく増加":"変化なし";
+const total=rs=>{const K={};for(const r of rs)for(const k in r.k)K[k]=(K[k]||0)+r.k[k];return K};
+const keysOf=r=>sum(Object.values(r.k));
+function bars(node,axis,items){
+ const m=Math.max(0,...items.map(i=>i.v||0));
+ node.replaceChildren(...items.map(i=>{const d=el("div");if(i.top)d.append(el("span",{},i.top));const b=el("i");b.style.height=(m?(i.v||0)/m*82:0)+"%";d.append(b);tip(d,i.tip);return d}));
+ axis.replaceChildren(...items.map(i=>el("span",{},i.x)));
+}
+// 一般的なタッチタイピングの担当.親指は左右を区別できない
+const FINGER={"左小指":"29 02 0F 10 3A 1E 2A 2C 1D 56","左薬指":"03 11 1F 2D","左中指":"04 12 20 2E","左人差し指":"05 06 13 14 21 22 2F 30","親指":"39 7B 79 70 38 E038","右人差し指":"07 08 15 16 23 24 31 32","右中指":"09 17 25 33","右薬指":"0A 18 26 34","右小指":"0B 0C 0D 7D 0E 19 1A 1B 2B 27 28 1C 35 73 36 E01D"};
+function drawExtra(){
+ const c=compare(),T=[...$("tiles").children];
+ $("moveTable").hidden=!!c.why;
+ if(c.why)$("moveNote").textContent=c.why;
+ else{
+  [keysOf,r=>r.d,r=>sum(r.c),r=>r.w].forEach((f,i)=>T[i].append(el("span",{},`${c.name}より ${pct(sum(c.a.map(f)),sum(c.b.map(f)))}`)));
+  $("moveNote").textContent=`${c.name}と比べて,回数の変化が大きいキーです.`+(c.live?c.hour?`今日が途中なので,どちらも最後の日は${c.hour}時までの分で比べます.`:"今日はまだ始まったばかりなので,どちらも最後の日を除いて比べます.":"");
+  const A=total(c.a),B=total(c.b),L=[...new Set([...Object.keys(A),...Object.keys(B)])].map(k=>[k,A[k]||0,B[k]||0]).filter(x=>x[1]!==x[2]).sort((x,y)=>Math.abs(y[2]-y[1])-Math.abs(x[2]-x[1])).slice(0,8);
+  $("moves").replaceChildren(...L.map(([k,a,b])=>{const tr=el("tr");tr.append(el("td",{},keyName(k)),el("td",{},nf.format(a)),el("td",{},nf.format(b)),el("td",{},`${b>a?"▲":"▼"} ${nf.format(Math.abs(b-a))} (${pct(a,b)})`));return tr}));
+ }
+ const K=total(rows),all=sum(Object.values(K)),F=Object.entries(FINGER).map(([n,ids])=>[n,sum(ids.split(" ").map(i=>K[i]||0))]);
+ const fs=sum(F.map(f=>f[1])),L=sum(F.slice(0,4).map(f=>f[1])),R=sum(F.slice(5).map(f=>f[1]));
+ const p=(a,b)=>b?n1.format(a/b*100)+"%":"0%";
+ $("fingerNote").textContent=fs?`左手 ${p(L,L+R)},右手 ${p(R,L+R)}(親指を除く).一般的な指の担当で推定しています.矢印,テンキー,Fキーなど${nf.format(all-fs)}回は含みません.`:"この期間の記録はまだありません.";
+ bars($("fingers"),$("fingersX"),F.map(([n,v])=>({v,top:p(v,fs),x:n.replace("人差し指","人差").replace("指",""),tip:`${n}\n${nf.format(v)} 回`})));
+ const H=Array.from({length:24},()=>[0,0]);for(const r of rows){H[r.hr][0]+=r.k["0E"]||0;H[r.hr][1]+=keysOf(r)}
+ const ok=H.map(([b,n],h)=>[b/n,h,n]).filter(x=>x[2]>=100).sort((a,b)=>b[0]-a[0]);
+ $("bsNote").textContent=(all?`全打鍵のうち${p(K["0E"]||0,all)}がBackSpaceです.`:"この期間の記録はまだありません.")+(ok.length>1?`最も高いのは${ok[0][1]}時台の${p(ok[0][0],1)},最も低いのは${ok[ok.length-1][1]}時台の${p(ok[ok.length-1][0],1)}です.`:"")+(all?"打鍵が100回に満たない時刻は表示しません.":"");
+ bars($("bs"),$("bsX"),H.map(([b,n],h)=>({v:n>=100?b/n:0,x:h,tip:`${h}時台\n`+(n>=100?`${p(b,n)}(${nf.format(b)} / ${nf.format(n)} 回)`:"打鍵が少ないため省略")})));
+}
+
+// ふりかえり
+const PLACES=[[333,"東京タワー","本分"],[634,"東京スカイツリー","本分"],[3776,"富士山","個分"],[8849,"エベレスト","個分"],[34500,"山手線","周分"],[42195,"フルマラソン","回分"],[400000,"東京〜大阪(直線で約400 km)","回分"],[3000000,"日本列島の縦断(約3,000 km)","回分"],[40075000,"地球","周分"]];
+const liken=m=>{const p=PLACES.filter(x=>x[0]<=m).pop();return p?`${p[1]} ${n1.format(m/p[0])}${p[2]}`:`東京タワーの${n1.format(m/333*100)}%`};
+const RANKS=[[1,"はじめの一打"],[5,"見習いタイピスト"],[10,"キーボードの常連"],[20,"熟練の打ち手"],[32,"百万打の達人"],[50,"キーボードの賢者"],[70,"打鍵の鉄人"],[100,"千万打の伝説"]];
+const jday=s=>`${+s.slice(0,4)}/${+s.slice(5,7)}/${+s.slice(8,10)}`;
+function byDay(rs){const D={};for(const r of rs){const d=D[r.day]||(D[r.day]={n:0,m:0,c:0});d.n+=keysOf(r);d.m+=meters(r.d);d.c+=sum(r.c)}return D}
+function streak(D){
+ const ds=Object.keys(D).filter(d=>D[d].n>0).sort();let best=0,cur=0,last=null;
+ for(const d of ds){const n=dayNo(d);cur=n-1===last?cur+1:1;last=n;best=Math.max(best,cur)}
+ return{best,now:last!==null&&dayNo(iso(new Date()))-last<=1?cur:0};
+}
+const maxBy=(a,f)=>a.reduce((m,x)=>m===null||f(x)>f(m)?x:m,null);
+const meter=v=>{const m=el("div",{class:"meter"}),i=el("i");i.style.width=Math.min(100,v*100)+"%";m.append(i);return m};
+function drawFun(first){
+ const R=allRows,K=total(R),D=byDay(R),keys=sum(Object.values(K)),m=sum(Object.values(D).map(d=>d.m)),clicks=sum(Object.values(D).map(d=>d.c)),sk=streak(D);
+ const lv=Math.floor(Math.sqrt(keys/1000))+1,lo=(lv-1)**2*1000,hi=lv**2*1000;
+ $("lvName").textContent=RANKS.filter(r=>r[0]<=lv).pop()[1];$("lv").textContent="レベル "+lv;$("lvBar").style.width=(keys-lo)/(hi-lo)*100+"%";$("lvNext").textContent=`次のレベルまで,あと${nf.format(hi-keys)}打鍵`;
+ const bd=maxBy(Object.entries(D),x=>x[1].n),bh=maxBy(R,keysOf);
+ $("records").replaceChildren(...[["通算の打鍵",nf.format(keys)+" 回",first?jday(first)+"から":""],["1日の最多打鍵",bd?nf.format(bd[1].n)+" 回":"まだありません",bd?jday(bd[0]):""],["1時間の最多打鍵",bh?nf.format(keysOf(bh))+" 回":"まだありません",bh?`${jday(bh.day)} ${bh.hr}時台`:""],["連続で使った日数",sk.now+" 日",`最長 ${sk.best} 日`],["通算の移動距離",dist(m),liken(m)],["通算のクリック",nf.format(clicks)+" 回",""]].map(([a,b,c])=>{const d=el("div",{class:"tile"});d.append(el("span",{},a),el("b",{},b),el("span",{},c));return d}));
+
+ // カレンダー
+ const ty=new Date().getFullYear(),y0=first?+first.slice(0,4):ty,Y=$("year"),want=+Y.value||ty;
+ if(Y.options.length!==ty-y0+1)Y.replaceChildren(...Array.from({length:ty-y0+1},(_,i)=>el("option",{value:ty-i},ty-i)));
+ Y.value=Math.max(y0,Math.min(ty,want));const y=+Y.value;
+ const cm=$("calMetric").value,cf=v=>cm==="m"?dist(v):nf.format(v)+" 回",yd=Object.entries(D).filter(x=>+x[0].slice(0,4)===y),mx=Math.max(0,...yd.map(x=>x[1][cm]));
+ const j1=new Date(y,0,1),off=(j1.getDay()+6)%7,nodes=[el("span")];WD.forEach((w,i)=>nodes.push(el("span",{},i%2?"":w)));
+ for(let c=0,d=addDays(j1,-off);d.getFullYear()<=y;c++){
+  let mon="";const col=[];
+  for(let i=0;i<7;i++,d=addDays(d,1)){
+   if(d.getFullYear()!==y){col.push(el("span"));continue}
+   if(d.getDate()===1)mon=d.getMonth()+1+"月";
+   const k=iso(d),v=D[k]?D[k][cm]:0,b=el("button",{class:"l"+level(v,mx),tabIndex:-1,"aria-label":`${jday(k)} ${cf(v)}`});
+   tip(b,`${jday(k)}(${WD[i]})\n${cf(v)}`);b.onclick=()=>{st.days=null;st.from=st.to=k;st.slot=null;show("stats")};col.push(b)}
+  nodes.push(el("span",{},mon),...col)}
+ $("cal").replaceChildren(...nodes);legend($("calLegend"),cf(mx));
+
+ // 旅
+ const mo=iso(new Date()).slice(0,7),mm=sum(Object.entries(D).filter(x=>x[0].startsWith(mo)).map(x=>x[1].m));
+ $("trip").textContent=`今月は${dist(mm)}動かしました.${liken(mm)}です.`;
+ const nx=PLACES.findIndex(p=>p[0]>m),from=nx<0?PLACES.length-1:Math.max(0,nx-2);
+ $("goals").replaceChildren(...PLACES.slice(from,from+5).map(([g,n])=>{const d=el("div");d.append(el("span",{},n),el("span",{class:"note","data-x":""},m>=g?`到達(${dist(g)})`:`${n1.format(m/g*100)}%,あと${dist(g-m)}`),meter(m/g));return d}));
+
+ // 寿命
+ const life=+$("life").value,days=first?dayNo(iso(new Date()))-dayNo(first)+1:0;
+ const p3=new Intl.NumberFormat("ja-JP",{maximumFractionDigits:3});
+ $("lifeRows").replaceChildren(...Object.entries(K).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>{
+  const yr=(life-v)/(v/days*365),tr=el("tr");tr.append(el("td",{},keyName(k)),el("td",{},nf.format(v)),el("td",{},p3.format(v/life*100)+"%"),el("td",{},days<7?"7日分の記録後に表示":yr<=0?"目安に到達":yr<1?"あと1年未満":`あと約${nf.format(Math.round(yr))}年`));return tr}));
+
+ // バッジ
+ const at=(a,b)=>sum(R.filter(r=>r.hr>=a&&r.hr<=b).map(keysOf)),body=[...new Set(LAY[cfg.layout].flatMap(l=>l[2].map(k=>k[0])))];
+ const B=[["一万打","通算1万打鍵",keys,1e4],["十万打","通算10万打鍵",keys,1e5],["百万打","通算100万打鍵",keys,1e6],["千万打","通算1,000万打鍵",keys,1e7],
+  ["一週間","7日続けて使う",sk.best,7],["一か月","30日続けて使う",sk.best,30],["百日","100日続けて使う",sk.best,100],["打ちまくりの日","1日に2万打鍵",bd?bd[1].n:0,2e4],
+  ["登頂","カーソルをエベレストの高さまで動かす",m,8849,dist],["完走","カーソルをフルマラソンの距離まで動かす",m,42195,dist],["クリック職人","通算10万クリック",clicks,1e5],["書き直しの達人","BackSpaceを1万回",K["0E"]||0,1e4],
+  ["夜ふかし","2時台から4時台に1,000打鍵",at(2,4),1000],["早起き","5時台と6時台に1,000打鍵",at(5,6),1000],["24時間制覇","すべての時刻に打鍵を記録",new Set(R.filter(r=>keysOf(r)>0).map(r=>r.hr)).size,24],["全キー制覇","本体のキーをすべて押す",body.filter(k=>K[k]).length,body.length]];
+ $("badgeTitle").textContent=`バッジ: ${B.filter(b=>b[2]>=b[3]).length} / ${B.length}`;
+ $("badges").replaceChildren(...B.map(([n,t,v,g,f])=>{const got=v>=g,d=el("div",{class:"badge"+(got?" got":"")}),q=f||(x=>nf.format(x));d.append(el("b",{},(got?"★ ":"☆ ")+n),t);if(!got)d.append(meter(v/g));d.append(el("div",{},got?"達成":`${q(v)} / ${q(g)}`));return d}));
+ drawCard(y);
+}
+
+const CARD=[["keys","打鍵数",1],["dist","移動距離",1],["clicks","クリック",1],["top","よく押したキー",1],["streak","連続日数",1],["best","最も打った日",0],["hour","最も打った時間帯",0],["cal","カレンダー",0]];
+$("cardItems").append(...CARD.map(([id,l,on])=>{const b=el("input",{type:"checkbox",id:"card-"+id,checked:!!on});b.style.minHeight="0";b.onchange=()=>drawCard(+$("year").value);const w=el("label");w.append(b," "+l);return w}));
+function drawCard(y){
+ const R=allRows.filter(r=>+r.day.slice(0,4)===y),D=byDay(R),K=total(R),on=id=>$("card-"+id).checked,V=Object.values(D),font="system-ui,'Segoe UI','Yu Gothic UI','Noto Sans JP',sans-serif";
+ $("cardTitle").textContent=y+"年のまとめ";
+ const m=sum(V.map(d=>d.m)),bd=maxBy(Object.entries(D),x=>x[1].n),H=Array(24).fill(0);for(const r of R)H[r.hr]+=keysOf(r);
+ const facts=[["keys","打鍵数",nf.format(sum(V.map(d=>d.n)))+" 回",""],["dist","カーソルの移動距離",dist(m),liken(m)],["clicks","クリック",nf.format(sum(V.map(d=>d.c)))+" 回",""],["streak","最長の連続日数",streak(D).best+" 日",""],["best","最も打った日",bd?`${+bd[0].slice(5,7)}月${+bd[0].slice(8)}日`:"なし",bd?nf.format(bd[1].n)+" 回":""],["hour","最も打った時間帯",R.length?H.indexOf(Math.max(...H))+"時台":"なし",""]].filter(f=>on(f[0]));
+ const c=$("card"),W=1080,P=70,fr=Math.ceil(facts.length/2),h=200+fr*170+(on("top")?250:0)+(on("cal")?230:0)+50;c.width=W;c.height=h;
+ const g=c.getContext("2d"),text=(t,x,y,s,col,w=400,max)=>{g.font=`${w} ${s}px ${font}`;g.fillStyle=col;g.fillText(t,x,y,max)},box=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+ const ramp=["#1c2b45","#0e3d7e","#1757ac","#2370cd","#338ced","#6aabf1","#9dc8f7","#cce3fd"];
+ g.fillStyle="#0c1526";g.fillRect(0,0,W,h);text(`${y}年のまとめ`,P,120,60,"#fff",700);text("KeyStats",W-P-140,118,32,"#9dc8f7");
+ let Y=200;facts.forEach(([,l,v,s],i)=>{const x=P+(i%2)*480,yy=Y+Math.floor(i/2)*170;text(l,x,yy+20,26,"#a9b8d0");text(v,x,yy+78,54,"#fff",700,450);if(s)text(s,x,yy+114,24,"#9dc8f7",400,450)});Y+=fr*170;
+ if(on("top")){text("よく押したキー",P,Y+20,26,"#a9b8d0");Object.entries(K).sort((a,b)=>b[1]-a[1]).slice(0,5).forEach(([k,v],i)=>{const x=P+i*190;g.fillStyle=ramp[3];box(x,Y+45,176,110,14);g.textAlign="center";text(keyName(k),x+88,Y+114,keyName(k).length>2?32:52,"#fff",700,156);text(nf.format(v)+" 回",x+88,Y+192,24,"#a9b8d0",400,170);g.textAlign="left"});Y+=250}
+ if(on("cal")){text("毎日の打鍵",P,Y+20,26,"#a9b8d0");const j=new Date(y,0,1),o=(j.getDay()+6)%7,mx=Math.max(0,...V.map(d=>d.n));for(let i=0,d=j;d.getFullYear()===y;i++,d=addDays(d,1)){const z=D[iso(d)];g.fillStyle=ramp[level(z?z.n:0,mx)];box(P+Math.floor((i+o)/7)*17.7,Y+45+(i+o)%7*17.7,15,15,3)}}
+}
+$("saveCard").onclick=()=>$("card").toBlob(b=>{if(!b){say("画像を作れませんでした.もう一度お試しください.");return}const u=URL.createObjectURL(b),a=el("a",{href:u,download:`keystats_${$("year").value}.png`});a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)});
+function show(v){view=v;$("vStats").hidden=v!=="stats";$("vFun").hidden=v!=="fun";document.querySelectorAll("#view button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));scrollTo(0,0);load()}
+document.querySelectorAll("#view button").forEach(b=>b.onclick=()=>show(b.dataset.v));
+try{$("life").value=localStorage.getItem("life")||"50000000"}catch{}
+if(!$("life").value)$("life").value="50000000";
+$("life").onchange=()=>{try{localStorage.setItem("life",$("life").value)}catch{}load()};
+$("year").onchange=$("calMetric").onchange=()=>load();
+
 document.querySelectorAll("#period button").forEach(b=>b.onclick=()=>{st.days=+b.dataset.d;st.slot=null;load()});
 document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{st.mode=b.dataset.m;draw()});
 for(const id of["from","to"])$(id).onchange=()=>{const a=$("from").value,b=$("to").value;if(!a||!b)return;st.days=null;[st.from,st.to]=a<=b?[a,b]:[b,a];st.slot=null;load()};
@@ -263,7 +445,7 @@ document.addEventListener("focusin",e=>{if(e.target.dataset.tip&&e.target.matche
 addEventListener("scroll",()=>showTip(null),{passive:true});
 addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 setInterval(()=>{if(!document.hidden)load()},30000);
-load();
+show("stats");
 </script>
 </body>
 </html>
