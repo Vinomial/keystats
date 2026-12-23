@@ -25,6 +25,51 @@ func (f *keyFilter) press(id string, up bool, now time.Time) bool {
 	return !ok || now.Sub(last) > heldTimeout
 }
 
+// modifiers は修飾キーの種類.左右は区別しない.
+var modifiers = map[string]byte{
+	"1D": 'C', "E01D": 'C', "38": 'A', "E038": 'A',
+	"2A": 'S', "36": 'S', "E05B": 'W', "E05C": 'W',
+}
+
+// combo は Ctrl,Alt,Win のどれかと一緒に押したキーを "CS-2C"(Ctrl+Shift+Z)のように表す.
+// ショートカットでなければ空文字.Shiftだけの組み合わせは文字の入力なので含めない.
+// down は修飾キーが今押されているかを返す.画面ロックなどで離した通知が
+// 届かなかった修飾キーを,押されたままと扱わないために使う.
+func (f *keyFilter) combo(id string, now time.Time, down func(mod byte) bool) string {
+	if modifiers[id] != 0 {
+		return ""
+	}
+	on := map[byte]bool{}
+	for k, last := range f.held {
+		// 離した直後は通知より先に状態が変わるため,押したばかりなら信用する
+		if m := modifiers[k]; m != 0 && (now.Sub(last) <= heldTimeout || down(m)) {
+			on[m] = true
+		}
+	}
+	if !on['C'] && !on['A'] && !on['W'] {
+		return ""
+	}
+	mods := ""
+	for _, m := range "CASW" {
+		if on[byte(m)] {
+			mods += string(m)
+		}
+	}
+	return mods + "-" + id
+}
+
+// speed は直近60秒の打鍵数を数える.時刻はメモリの中だけで持ち,保存しない.
+type speed struct{ times []time.Time }
+
+func (s *speed) add(now time.Time) int {
+	i := 0
+	for i < len(s.times) && now.Sub(s.times[i]) >= time.Minute {
+		i++
+	}
+	s.times = append(s.times[:copy(s.times, s.times[i:])], now)
+	return len(s.times)
+}
+
 // mapped は MapVirtualKey(MAPVK_VK_TO_VSC_EX) の結果を,Raw Inputと同じ
 // スキャンコードと拡張キーの印に直す.上位バイトのE1はPauseだけが使う.
 func mapped(r uint32) (scan, flags uint16) {

@@ -114,6 +114,11 @@ td.bar{width:45%;padding-right:0}td.bar i{display:block;height:12px;background:v
  <div class="fig" id="bs"></div><div class="figx" id="bsX"></div>
 </section>
 
+<div class="two">
+ <section><div class="row head"><h2>ショートカット</h2></div><p class="note" id="comboNote"></p><table class="left" id="comboTable"><thead><tr><th>組み合わせ</th><th>回数</th><th>主な働き</th></tr></thead><tbody id="combos"></tbody></table></section>
+ <section><div class="row head"><h2>最高打鍵速度</h2></div><p class="note" id="speedNote"></p><div class="fig" id="speed"></div><div class="figx" id="speedX"></div></section>
+</div>
+
 <section>
  <div class="row head"><h2>設定と書き出し</h2></div>
  <div class="row"><label>画面の密度 <input id="ppi" type="number" min="40" max="800" step="1"> ppi</label><button id="savePpi">保存</button><button id="csv">この期間をCSVで保存</button></div>
@@ -183,7 +188,7 @@ async function api(path,opt={}){
  return r.json();
 }
 function say(t){$("msg").textContent=t||"";$("msg").hidden=!t}
-const toRows=d=>Object.entries(d.hours).map(([t,h])=>({day:t.slice(0,10),wd:(parse(t.slice(0,10)).getDay()+6)%7,hr:+t.slice(11,13),k:h.k||{},d:h.d||0,c:h.c,w:h.w||0}));
+const toRows=d=>Object.entries(d.hours).map(([t,h])=>({day:t.slice(0,10),wd:(parse(t.slice(0,10)).getDay()+6)%7,hr:+t.slice(11,13),k:h.k||{},d:h.d||0,c:h.c,w:h.w||0,s:h.s||{},p:h.p||0}));
 function setNames(){names={};for(const[,,ks]of[...NAV,...LAY[cfg.layout]])for(const[id,l]of ks)if(l)names[id]=l}
 const dayNo=s=>{const d=parse(s);return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 // 表示中の期間の直前にある,同じ長さの期間
@@ -249,7 +254,7 @@ function draw(){
   ["クリック",nf.format(sum(c))+" 回",`左 ${nf.format(c[0])},右 ${nf.format(c[1])},ほか ${nf.format(c[2]+c[3]+c[4])}`],
   ["ホイール",nf.format(Math.round(sum(rows.map(r=>r.w))))+" 目盛り",""]];
  $("tiles").replaceChildren(...T.map(([a,b,s])=>{const d=el("div",{class:"tile"});d.append(el("span",{},a),el("b",{},b));if(s)d.append(el("span",{},s));return d}));
- drawExtra();
+ drawExtra();drawMore();
 
  // 項目の一覧
  const tot={};for(const r of rows)for(const k in r.k)tot[k]=(tot[k]||0)+r.k[k];
@@ -340,6 +345,19 @@ function drawExtra(){
  bars($("bs"),$("bsX"),H.map(([b,n],h)=>({v:n>=100?b/n:0,x:h,tip:`${h}時台\n`+(n>=100?`${p(b,n)}(${nf.format(b)} / ${nf.format(n)} 回)`:"打鍵が少ないため省略")})));
 }
 
+const COMBO={"C-2E":"コピー","C-2F":"貼り付け","C-2D":"切り取り","C-2C":"元に戻す","C-15":"やり直し","CS-2C":"やり直し","C-1F":"保存","C-1E":"すべて選択","C-21":"検索","C-19":"印刷","C-13":"再読み込み","C-14":"新しいタブ","CS-14":"閉じたタブを開く","C-11":"タブを閉じる","C-0F":"次のタブ","CS-0F":"前のタブ","A-0F":"ウィンドウの切り替え","A-3E":"ウィンドウを閉じる","W-0F":"タスク ビュー","W-20":"デスクトップの表示","W-12":"エクスプローラー","W-26":"画面のロック","W-2F":"クリップボードの履歴","SW-1F":"画面の切り取り","W-17":"設定"};
+const comboName=c=>{const[m,k]=c.split("-");return[..."WCAS"].filter(x=>m.includes(x)).map(x=>({C:"Ctrl",A:"Alt",S:"Shift",W:"Win"})[x]).concat(keyName(k)).join(" + ")};
+const combos=rs=>{const C={};for(const r of rs)for(const k in r.s)C[k]=(C[k]||0)+r.s[k];return C};
+const ranked=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
+function drawMore(){
+ const C=ranked(combos(rows)),n=sum(C.map(c=>c[1]));$("comboTable").hidden=!n;
+ $("comboNote").textContent=n?`${C.length}種類を合計${nf.format(n)}回使いました.働きは一般的なもので,アプリによって違います.`:"この期間の記録はまだありません.Ctrl,Alt,Winと一緒に押したキーを数えます.";
+ $("combos").replaceChildren(...C.slice(0,10).map(([k,v])=>{const tr=el("tr");tr.append(el("td",{},comboName(k)),el("td",{},nf.format(v)),el("td",{},COMBO[k]||""));return tr}));
+ const b=maxBy(rows,r=>r.p),H=Array(24).fill(0);for(const r of rows)H[r.hr]=Math.max(H[r.hr],r.p);
+ $("speedNote").textContent=b&&b.p?`60秒間の最多は${nf.format(b.p)}回(${jday(b.day)} ${b.hr}時台)です.グラフは時刻ごとの最高です.`:"この期間の記録はまだありません.";
+ bars($("speed"),$("speedX"),H.map((v,h)=>({v,x:h%3?"":h,tip:`${h}時台\n`+(v?`60秒間に ${nf.format(v)} 回`:"記録なし")})));
+}
+
 // ふりかえり
 const PLACES=[[333,"東京タワー","本分"],[634,"東京スカイツリー","本分"],[3776,"富士山","個分"],[8849,"エベレスト","個分"],[34500,"山手線","周分"],[42195,"フルマラソン","回分"],[400000,"東京〜大阪(直線で約400 km)","回分"],[3000000,"日本列島の縦断(約3,000 km)","回分"],[40075000,"地球","周分"]];
 const liken=m=>{const p=PLACES.filter(x=>x[0]<=m).pop();return p?`${p[1]} ${n1.format(m/p[0])}${p[2]}`:`東京タワーの${n1.format(m/333*100)}%`};
@@ -357,8 +375,8 @@ function drawFun(first){
  const R=allRows,K=total(R),D=byDay(R),keys=sum(Object.values(K)),m=sum(Object.values(D).map(d=>d.m)),clicks=sum(Object.values(D).map(d=>d.c)),sk=streak(D);
  const lv=Math.floor(Math.sqrt(keys/1000))+1,lo=(lv-1)**2*1000,hi=lv**2*1000;
  $("lvName").textContent=RANKS.filter(r=>r[0]<=lv).pop()[1];$("lv").textContent="レベル "+lv;$("lvBar").style.width=(keys-lo)/(hi-lo)*100+"%";$("lvNext").textContent=`次のレベルまで,あと${nf.format(hi-keys)}打鍵`;
- const bd=maxBy(Object.entries(D),x=>x[1].n),bh=maxBy(R,keysOf);
- $("records").replaceChildren(...[["通算の打鍵",nf.format(keys)+" 回",first?jday(first)+"から":""],["1日の最多打鍵",bd?nf.format(bd[1].n)+" 回":"まだありません",bd?jday(bd[0]):""],["1時間の最多打鍵",bh?nf.format(keysOf(bh))+" 回":"まだありません",bh?`${jday(bh.day)} ${bh.hr}時台`:""],["連続で使った日数",sk.now+" 日",`最長 ${sk.best} 日`],["通算の移動距離",dist(m),liken(m)],["通算のクリック",nf.format(clicks)+" 回",""]].map(([a,b,c])=>{const d=el("div",{class:"tile"});d.append(el("span",{},a),el("b",{},b),el("span",{},c));return d}));
+ const bd=maxBy(Object.entries(D),x=>x[1].n),bh=maxBy(R,keysOf),bp=maxBy(R,r=>r.p),C=combos(R),top=ranked(C)[0];
+ $("records").replaceChildren(...[["通算の打鍵",nf.format(keys)+" 回",first?jday(first)+"から":""],["1日の最多打鍵",bd?nf.format(bd[1].n)+" 回":"まだありません",bd?jday(bd[0]):""],["1時間の最多打鍵",bh?nf.format(keysOf(bh))+" 回":"まだありません",bh?`${jday(bh.day)} ${bh.hr}時台`:""],["連続で使った日数",sk.now+" 日",`最長 ${sk.best} 日`],["通算の移動距離",dist(m),liken(m)],["通算のクリック",nf.format(clicks)+" 回",""],["60秒間の最多打鍵",bp&&bp.p?nf.format(bp.p)+" 回":"まだありません",bp&&bp.p?`${jday(bp.day)} ${bp.hr}時台`:""],["通算のショートカット",nf.format(sum(Object.values(C)))+" 回",top?"最多は "+comboName(top[0]):""],["元に戻した回数",nf.format(C["C-2C"]||0)+" 回","Ctrl + Z"]].map(([a,b,c])=>{const d=el("div",{class:"tile"});d.append(el("span",{},a),el("b",{},b),el("span",{},c));return d}));
 
  // カレンダー
  const ty=new Date().getFullYear(),y0=first?+first.slice(0,4):ty,Y=$("year"),want=+Y.value||ty;
@@ -393,19 +411,20 @@ function drawFun(first){
  const B=[["一万打","通算1万打鍵",keys,1e4],["十万打","通算10万打鍵",keys,1e5],["百万打","通算100万打鍵",keys,1e6],["千万打","通算1,000万打鍵",keys,1e7],
   ["一週間","7日続けて使う",sk.best,7],["一か月","30日続けて使う",sk.best,30],["百日","100日続けて使う",sk.best,100],["打ちまくりの日","1日に2万打鍵",bd?bd[1].n:0,2e4],
   ["登頂","カーソルをエベレストの高さまで動かす",m,8849,dist],["完走","カーソルをフルマラソンの距離まで動かす",m,42195,dist],["クリック職人","通算10万クリック",clicks,1e5],["書き直しの達人","BackSpaceを1万回",K["0E"]||0,1e4],
+  ["コピペ職人","コピーと貼り付けを合計1,000回",(C["C-2E"]||0)+(C["C-2F"]||0),1000],["時を戻す者","Ctrl + Zを1,000回",C["C-2C"]||0,1000],["疾風","60秒間に300打鍵",bp?bp.p:0,300],["神速","60秒間に500打鍵",bp?bp.p:0,500],
   ["夜ふかし","2時台から4時台に1,000打鍵",at(2,4),1000],["早起き","5時台と6時台に1,000打鍵",at(5,6),1000],["24時間制覇","すべての時刻に打鍵を記録",new Set(R.filter(r=>keysOf(r)>0).map(r=>r.hr)).size,24],["全キー制覇","本体のキーをすべて押す",body.filter(k=>K[k]).length,body.length]];
  $("badgeTitle").textContent=`バッジ: ${B.filter(b=>b[2]>=b[3]).length} / ${B.length}`;
  $("badges").replaceChildren(...B.map(([n,t,v,g,f])=>{const got=v>=g,d=el("div",{class:"badge"+(got?" got":"")}),q=f||(x=>nf.format(x));d.append(el("b",{},(got?"★ ":"☆ ")+n),t);if(!got)d.append(meter(v/g));d.append(el("div",{},got?"達成":`${q(v)} / ${q(g)}`));return d}));
  drawCard(y);
 }
 
-const CARD=[["keys","打鍵数",1],["dist","移動距離",1],["clicks","クリック",1],["top","よく押したキー",1],["streak","連続日数",1],["best","最も打った日",0],["hour","最も打った時間帯",0],["cal","カレンダー",0]];
+const CARD=[["keys","打鍵数",1],["dist","移動距離",1],["clicks","クリック",1],["top","よく押したキー",1],["streak","連続日数",1],["speed","最高打鍵速度",1],["combo","最多のショートカット",1],["best","最も打った日",0],["hour","最も打った時間帯",0],["cal","カレンダー",0]];
 $("cardItems").append(...CARD.map(([id,l,on])=>{const b=el("input",{type:"checkbox",id:"card-"+id,checked:!!on});b.style.minHeight="0";b.onchange=()=>drawCard(+$("year").value);const w=el("label");w.append(b," "+l);return w}));
 function drawCard(y){
  const R=allRows.filter(r=>+r.day.slice(0,4)===y),D=byDay(R),K=total(R),on=id=>$("card-"+id).checked,V=Object.values(D),font="system-ui,'Segoe UI','Yu Gothic UI','Noto Sans JP',sans-serif";
  $("cardTitle").textContent=y+"年のまとめ";
- const m=sum(V.map(d=>d.m)),bd=maxBy(Object.entries(D),x=>x[1].n),H=Array(24).fill(0);for(const r of R)H[r.hr]+=keysOf(r);
- const facts=[["keys","打鍵数",nf.format(sum(V.map(d=>d.n)))+" 回",""],["dist","カーソルの移動距離",dist(m),liken(m)],["clicks","クリック",nf.format(sum(V.map(d=>d.c)))+" 回",""],["streak","最長の連続日数",streak(D).best+" 日",""],["best","最も打った日",bd?`${+bd[0].slice(5,7)}月${+bd[0].slice(8)}日`:"なし",bd?nf.format(bd[1].n)+" 回":""],["hour","最も打った時間帯",R.length?H.indexOf(Math.max(...H))+"時台":"なし",""]].filter(f=>on(f[0]));
+ const m=sum(V.map(d=>d.m)),bd=maxBy(Object.entries(D),x=>x[1].n),bp=maxBy(R,r=>r.p),top=ranked(combos(R))[0],H=Array(24).fill(0);for(const r of R)H[r.hr]+=keysOf(r);
+ const facts=[["keys","打鍵数",nf.format(sum(V.map(d=>d.n)))+" 回",""],["dist","カーソルの移動距離",dist(m),liken(m)],["clicks","クリック",nf.format(sum(V.map(d=>d.c)))+" 回",""],["streak","最長の連続日数",streak(D).best+" 日",""],["speed","60秒間の最多打鍵",bp&&bp.p?nf.format(bp.p)+" 回":"なし",""],["combo","最も使ったショートカット",top?comboName(top[0]):"なし",top?nf.format(top[1])+" 回":""],["best","最も打った日",bd?`${+bd[0].slice(5,7)}月${+bd[0].slice(8)}日`:"なし",bd?nf.format(bd[1].n)+" 回":""],["hour","最も打った時間帯",R.length?H.indexOf(Math.max(...H))+"時台":"なし",""]].filter(f=>on(f[0]));
  const c=$("card"),W=1080,P=70,fr=Math.ceil(facts.length/2),h=200+fr*170+(on("top")?250:0)+(on("cal")?230:0)+50;c.width=W;c.height=h;
  const g=c.getContext("2d"),text=(t,x,y,s,col,w=400,max)=>{g.font=`${w} ${s}px ${font}`;g.fillStyle=col;g.fillText(t,x,y,max)},box=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
  const ramp=["#1c2b45","#0e3d7e","#1757ac","#2370cd","#338ced","#6aabf1","#9dc8f7","#cce3fd"];
@@ -435,7 +454,7 @@ $("csv").onclick=()=>{
  for(const r of[...rows].sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:a.hr-b.hr)){
   const p=[r.day,WD[r.wd],r.hr],add=(t,i,v)=>v&&out.push([...p,t,i,v].map(q).join(","));
   for(const k in r.k)add("キー",keyName(k),r.k[k]);
-  ["左","右","中","戻る","進む"].forEach((s,i)=>add("クリック",s,r.c[i]));add("移動距離","m",+meters(r.d).toFixed(2));add("ホイール","目盛り",+r.w.toFixed(1))}
+  ["左","右","中","戻る","進む"].forEach((s,i)=>add("クリック",s,r.c[i]));for(const k in r.s)add("ショートカット",comboName(k),r.s[k]);add("速さ","60秒間の最多打鍵",r.p);add("移動距離","m",+meters(r.d).toFixed(2));add("ホイール","目盛り",+r.w.toFixed(1))}
  const u=URL.createObjectURL(new Blob(["\ufeff"+out.join("\r\n")],{type:"text/csv"}));
  const a=el("a",{href:u,download:`keystats_${$("from").value}_${$("to").value}.csv`});a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
 const T=$("tip");let cur=null;

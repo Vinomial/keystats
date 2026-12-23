@@ -41,6 +41,11 @@ func main() {
 			}
 			x.Dist = lv * rand.Float64() * 160000
 			x.Clicks = [5]int{int(lv * rand.Float64() * 300), int(lv * rand.Float64() * 30), int(rand.Float64() * 9), 2, 0}
+			x.Combos = map[string]int{}
+			for j, id := range []string{"C-2E", "C-2F", "C-2C", "C-1F", "A-0F", "CS-2C", "SW-1F", "C-21", "C-14", "W-20"} {
+				x.Combos[id] = int(lv * rand.Float64() * 30 / float64(j+1))
+			}
+			x.Peak = 60 + int(lv*rand.Float64()*110)
 			x.Wheel = lv * rand.Float64() * 400
 		})
 	}

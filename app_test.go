@@ -15,15 +15,15 @@ func TestStoreRoundTrip(t *testing.T) {
 	s, _ := NewStore(d)
 	a := time.Date(2026, 11, 30, 23, 59, 0, 0, time.Local)
 	b := time.Date(2026, 12, 1, 0, 1, 0, 0, time.Local)
-	s.AddKey(a, "1E")
-	s.AddKey(b, "1E")
-	s.AddKey(b, "1E")
+	s.AddKey(a, "1E", "", 1)
+	s.AddKey(b, "1E", "", 1)
+	s.AddKey(b, "1E", "", 1)
 	if err := s.Save(); err != nil {
 		t.Fatal(err)
 	}
 	s.Save() // 過去の月はメモリから外れる
 	s2, _ := NewStore(d)
-	s2.AddKey(b, "1E") // 続きから数える
+	s2.AddKey(b, "1E", "", 1) // 続きから数える
 	j, err := s2.Range("2026-12-01", "2026-12-31")
 	if err != nil {
 		t.Fatal(err)
@@ -42,7 +42,7 @@ func TestBrokenFileIsKept(t *testing.T) {
 	d := t.TempDir()
 	os.WriteFile(filepath.Join(d, "2026-12.json"), []byte("{oops"), 0o600)
 	s, _ := NewStore(d)
-	s.AddKey(time.Date(2026, 12, 2, 1, 0, 0, 0, time.Local), "1E")
+	s.AddKey(time.Date(2026, 12, 2, 1, 0, 0, 0, time.Local), "1E", "", 1)
 	if err := s.Save(); err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func TestBrokenFileIsKept(t *testing.T) {
 func TestSaveRetriesAfterFailure(t *testing.T) {
 	d := t.TempDir()
 	s, _ := NewStore(d)
-	s.AddKey(time.Date(2026, 12, 2, 1, 0, 0, 0, time.Local), "1E")
+	s.AddKey(time.Date(2026, 12, 2, 1, 0, 0, 0, time.Local), "1E", "", 1)
 	tmp := filepath.Join(d, "2026-12.json.tmp")
 	os.Mkdir(tmp, 0o700) // 一時ファイルを作れなくする
 	if s.Save() == nil {
@@ -150,5 +150,65 @@ func TestServerGuards(t *testing.T) {
 	}
 	if a.cfg.PPI != 140 {
 		t.Error("config not applied")
+	}
+}
+
+func TestCombo(t *testing.T) {
+	now := time.Now()
+	yes, no := func(byte) bool { return true }, func(byte) bool { return false }
+	for _, c := range []struct {
+		held []string
+		id   string
+		want string
+	}{
+		{nil, "2E", ""},
+		{[]string{"1D"}, "2E", "C-2E"},
+		{[]string{"36"}, "2E", ""}, // Shiftだけは文字の入力
+		{[]string{"E05B", "2A"}, "1F", "SW-1F"},
+		{[]string{"2A", "E01D"}, "2C", "CS-2C"},
+		{[]string{"1D"}, "2A", ""}, // 修飾キーそのもの
+		{[]string{"1E"}, "2E", ""},
+	} {
+		var f keyFilter
+		for _, h := range c.held {
+			f.press(h, false, now)
+		}
+		if g := f.combo(c.id, now, no); g != c.want {
+			t.Errorf("%+v: %q", c, g)
+		}
+	}
+	var f keyFilter
+	f.press("E05B", false, now)
+	later := now.Add(time.Minute)
+	if g := f.combo("1E", later, no); g != "" {
+		t.Errorf("離した通知のないWinを数えた: %q", g)
+	}
+	if g := f.combo("1E", later, yes); g != "W-1E" {
+		t.Errorf("長く押しているWin: %q", g)
+	}
+	f.press("E05B", true, later)
+	if g := f.combo("1E", later, yes); g != "" {
+		t.Errorf("離したWin: %q", g)
+	}
+}
+
+func TestSpeedAndCombosAreStored(t *testing.T) {
+	d := t.TempDir()
+	// 項目を足す前の記録に続けて数える
+	os.WriteFile(filepath.Join(d, "2026-12.json"), []byte(`{"2026-12-02T01":{"k":{"2E":4},"c":[0,0,0,0,0]}}`), 0o600)
+	s, _ := NewStore(d)
+	var v speed
+	at := time.Date(2026, 12, 2, 1, 0, 0, 0, time.Local)
+	for _, sec := range []int{0, 10, 20, 70, 75} { // 60秒間の最多は3回
+		n := at.Add(time.Duration(sec) * time.Second)
+		s.AddKey(n, "2E", "C-2E", v.add(n))
+	}
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	s2, _ := NewStore(d)
+	h, err := s2.read("2026-12")
+	if g := h["2026-12-02T01"]; err != nil || g.Peak != 3 || g.Combos["C-2E"] != 5 || g.Keys["2E"] != 9 {
+		t.Fatal(err, g)
 	}
 }

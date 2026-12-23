@@ -18,6 +18,8 @@ type Hour struct {
 	Dist   float64        `json:"d,omitempty"` // カーソルの移動距離(ピクセル)
 	Clicks [5]int         `json:"c"`           // 左,右,中,戻る,進む
 	Wheel  float64        `json:"w,omitempty"` // ホイールの目盛り数
+	Combos map[string]int `json:"s,omitempty"` // ショートカット("C-2E" = Ctrl+C)→ 回数
+	Peak   int            `json:"p,omitempty"` // 60秒間の最多打鍵数
 }
 
 type month struct {
@@ -91,12 +93,23 @@ func (s *Store) Add(t time.Time, f func(*Hour)) {
 	m.dirty = true
 }
 
-func (s *Store) AddKey(t time.Time, id string) {
+// AddKey は1打鍵を加える.combo は空文字ならショートカットではない.
+// rate は直近60秒の打鍵数で,その時間の最大だけを残す.
+func (s *Store) AddKey(t time.Time, id, combo string, rate int) {
 	s.Add(t, func(h *Hour) {
 		if h.Keys == nil {
 			h.Keys = map[string]int{}
 		}
 		h.Keys[id]++
+		if combo != "" {
+			if h.Combos == nil {
+				h.Combos = map[string]int{}
+			}
+			h.Combos[combo]++
+		}
+		if rate > h.Peak {
+			h.Peak = rate
+		}
 	})
 }
 

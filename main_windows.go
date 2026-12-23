@@ -29,6 +29,7 @@ var (
 	pDestroyMenu       = user32.NewProc("DestroyMenu")
 	pDispatchMessage   = user32.NewProc("DispatchMessageW")
 	pFindWindow        = user32.NewProc("FindWindowW")
+	pGetAsyncKeyState  = user32.NewProc("GetAsyncKeyState")
 	pGetCursorPos      = user32.NewProc("GetCursorPos")
 	pGetDC             = user32.NewProc("GetDC")
 	pGetKeyboardType   = user32.NewProc("GetKeyboardType")
@@ -145,6 +146,7 @@ var (
 	trayAdded  bool
 	taskbarMsg uint32
 	keys       keyFilter
+	typing     speed
 	lastPos    point
 	hasPos     bool
 	saveFailed bool
@@ -319,8 +321,18 @@ func onKey(k *rawKeyboard, now time.Time) {
 		return
 	}
 	if keys.press(id, flags&1 != 0, now) && !app.paused.Load() {
-		app.store.AddKey(now, id)
+		app.store.AddKey(now, id, keys.combo(id, now, modDown), typing.add(now))
 	}
+}
+
+// modDown は修飾キーが今押されているかをWindowsに尋ねる.
+func modDown(mod byte) bool {
+	for _, vk := range map[byte][]uintptr{'C': {0x11}, 'A': {0x12}, 'S': {0x10}, 'W': {0x5B, 0x5C}}[mod] {
+		if r, _, _ := pGetAsyncKeyState.Call(vk); r&0x8000 != 0 {
+			return true
+		}
+	}
+	return false
 }
 
 func onMouse(m *rawMouse, now time.Time) {
